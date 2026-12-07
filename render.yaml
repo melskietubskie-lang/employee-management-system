@@ -1,0 +1,25 @@
+# Render Blueprint for the Employee Management System (Vite SPA).
+#
+# Deploy: Render dashboard -> New + -> Blueprint -> pick this repo.
+# Render will prompt for the three secrets below because they use `sync: false`;
+# copy the values from your local `.env` file. Never commit real values here.
+services:
+  - type: web
+    name: employee-management-system
+    runtime: static
+    branch: main
+    buildCommand: npm install && npm run build
+    staticPublishPath: ./dist
+    autoDeploy: true
+    envVars:
+      - key: VITE_SUPABASE_URL
+        sync: false
+      - key: VITE_SUPABASE_ANON_KEY
+        sync: false
+      - key: VITE_PHONE_KEY
+        sync: false
+    # Client-side routing: serve index.html for deep links like /employees and /users.
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

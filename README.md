@@ -47,7 +47,54 @@ Create a `.env` file in the project root (never commit `.env` to GitHub — it i
 ```env
 VITE_SUPABASE_URL=https://your-project-id.supabase.co
 VITE_SUPABASE_ANON_KEY=your-anon-public-key
+VITE_PHONE_KEY=base64-encoded-32-byte-key
 ```
+
+Generate the phone encryption key with:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+```
+
+---
+
+## 3.1 Security Setup (Required)
+
+This project implements authentication, role-based access, phone encryption and form validation.
+Run these steps once, before starting the app.
+
+### Add credential columns & seed an admin
+
+Open the Supabase **SQL Editor**, paste the contents of [`supabase/security.sql`](./supabase/security.sql),
+and run it. It adds `password_salt` / `password_hash` to `ems-users` and seeds a demo admin:
+
+| Email | Password |
+| --- | --- |
+| `admin@company.com` | `Admin12345` |
+
+**Change the password before any real use.** Generate a new salt/hash pair:
+
+```bash
+node scripts/hash-password.mjs "YourStrongPassword"
+```
+
+and run the `UPDATE` statement shown at the bottom of `supabase/security.sql`.
+
+### How access works
+
+- Login checks the `ems-users` row with PBKDF2-SHA256; an invalid email/password is rejected.
+- The session is stored in `localStorage`; **Log out** clears it.
+- `/dashboard` and `/employees` require a session; `/users` requires `is_admin`.
+- **Admins** see every employee column (including `email`/`phone`) and can add/update/delete.
+  **Non-admins** get a read-only directory without the sensitive columns.
+- `phone` is encrypted with AES-GCM before every insert and update.
+- **Password changes:** any signed-in user can use **Change password** in the header (it verifies the
+  current password). Admins can also reset someone else's password from **Users → Edit** — leave the
+  password fields blank to keep the existing one.
+
+> Client-side controls (session storage, role checks, the encryption key) are defense-in-depth,
+> not a server-side security boundary. See [`RISK_ASSESSMENT.md`](./RISK_ASSESSMENT.md) for the
+> residual risks and the migration path to Supabase Auth + RLS.
 
 ---
 

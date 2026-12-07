@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { Box, Button, Field, Heading, IconButton, Input, Stack, Text } from '@chakra-ui/react'
 import { LuEye, LuEyeOff } from 'react-icons/lu'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { useAuth } from '@/auth/auth-context'
 
 type LoginValues = { email: string; password: string }
 
@@ -12,22 +13,32 @@ const LOGIN_FIELDS: { name: keyof LoginValues; label: string; type: string; plac
 
 export default function LoginForm() {
     const navigate = useNavigate()
+    const location = useLocation()
+    const { login, isLoggingIn } = useAuth()
     const [values, setValues] = useState<LoginValues>({ email: '', password: '' })
     const [showPassword, setShowPassword] = useState(false)
     const [error, setError] = useState('')
+
+    const redirectTo = (location.state as { from?: string } | null)?.from ?? '/dashboard'
 
     const handleChange = (name: keyof LoginValues, value: string) => {
         if (error) setError('')
         setValues((prev) => ({ ...prev, [name]: value }))
     }
 
-    const handleSubmit = (e: FormEvent) => {
+    const handleSubmit = async (e: FormEvent) => {
         e.preventDefault()
         if (!values.email.trim() || !values.password) {
             setError('Please enter your email and password.')
             return
         }
-        navigate('/dashboard')
+
+        const result = await login(values.email, values.password)
+        if (!result.ok) {
+            setError(result.error ?? 'Unable to sign in.')
+            return
+        }
+        navigate(redirectTo, { replace: true })
     }
 
     return (
@@ -60,7 +71,7 @@ export default function LoginForm() {
 
                 {error && <Text fontSize='0.8125rem' color='fg.error'>{error}</Text>}
 
-                <Button type='submit' w='100%' h='2.75rem' fontSize='0.9375rem' fontWeight='500'>
+                <Button type='submit' w='100%' h='2.75rem' fontSize='0.9375rem' fontWeight='500' loading={isLoggingIn}>
                     Sign in
                 </Button>
             </Stack>

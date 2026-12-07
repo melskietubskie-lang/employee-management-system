@@ -1,14 +1,28 @@
-import { Button, HStack, Table, Text } from '@chakra-ui/react'
+import { Button, HStack, Skeleton, Stack, Table, Text } from '@chakra-ui/react'
 import { LuPencil, LuTrash2 } from 'react-icons/lu'
-import { EMPLOYEE_FIELDS, type Employee } from '@/types/employee'
+import { ADMIN_ONLY_EMPLOYEE_FIELDS, EMPLOYEE_FIELDS, type Employee } from '@/types/employee'
 
 interface EmployeeTableProps {
     employees: Employee[]
+    isAdmin: boolean
+    loading: boolean
     onEdit: (employee: Employee) => void
-    onDelete: (id: string) => void
+    onRequestDelete: (employee: Employee) => void
 }
 
-export default function EmployeeTable({ employees, onEdit, onDelete }: EmployeeTableProps) {
+export default function EmployeeTable({ employees, isAdmin, loading, onEdit, onRequestDelete }: EmployeeTableProps) {
+    const visibleFields = isAdmin ? EMPLOYEE_FIELDS : EMPLOYEE_FIELDS.filter((field) => !ADMIN_ONLY_EMPLOYEE_FIELDS.includes(field.key))
+
+    if (loading) {
+        return (
+            <Stack w='100%' gap='0.5rem'>
+                {Array.from({ length: 5 }).map((_, index) => (
+                    <Skeleton key={index} h='2.75rem' borderRadius='sm' />
+                ))}
+            </Stack>
+        )
+    }
+
     if (employees.length === 0) {
         return <Text fontSize='0.875rem' color='fg.muted' py='2rem' textAlign='center'>No employees found.</Text>
     }
@@ -18,24 +32,26 @@ export default function EmployeeTable({ employees, onEdit, onDelete }: EmployeeT
             <Table.Root size={{ base: 'sm', md: 'md' }} interactive>
                 <Table.Header bg='bg.subtle'>
                     <Table.Row>
-                        {EMPLOYEE_FIELDS.map((col) => (
+                        {visibleFields.map((col) => (
                             <Table.ColumnHeader key={col.key} whiteSpace='nowrap' fontSize='0.8125rem'>{col.label}</Table.ColumnHeader>
                         ))}
-                        <Table.ColumnHeader textAlign='right' whiteSpace='nowrap' fontSize='0.8125rem'>Actions</Table.ColumnHeader>
+                        {isAdmin && <Table.ColumnHeader textAlign='right' whiteSpace='nowrap' fontSize='0.8125rem'>Actions</Table.ColumnHeader>}
                     </Table.Row>
                 </Table.Header>
                 <Table.Body>
                     {employees.map((emp) => (
                         <Table.Row key={emp.id}>
-                            {EMPLOYEE_FIELDS.map((col) => (
+                            {visibleFields.map((col) => (
                                 <Table.Cell key={col.key} whiteSpace='nowrap' fontSize='0.875rem'>{emp[col.key] || '—'}</Table.Cell>
                             ))}
-                            <Table.Cell textAlign='right' whiteSpace='nowrap'>
-                                <HStack justify='flex-end' gap='0.5rem'>
-                                    <Button size='xs' variant='outline' onClick={() => onEdit(emp)}><LuPencil /> Update</Button>
-                                    <Button size='xs' variant='subtle' colorPalette='red' onClick={() => onDelete(emp.id)}><LuTrash2 /> Delete</Button>
-                                </HStack>
-                            </Table.Cell>
+                            {isAdmin && (
+                                <Table.Cell textAlign='right' whiteSpace='nowrap'>
+                                    <HStack justify='flex-end' gap='0.5rem'>
+                                        <Button size='xs' variant='outline' onClick={() => onEdit(emp)}><LuPencil /> Update</Button>
+                                        <Button size='xs' variant='subtle' colorPalette='red' onClick={() => onRequestDelete(emp)}><LuTrash2 /> Delete</Button>
+                                    </HStack>
+                                </Table.Cell>
+                            )}
                         </Table.Row>
                     ))}
                 </Table.Body>
