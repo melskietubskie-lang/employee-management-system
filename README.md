@@ -1,7 +1,7 @@
-# Tubia, Melgie A.
-# Labastida Marlon
-# Desabelle, Maris
-
+## Tubia, Melgie A.
+## Labastida Marlon
+## Desabelle, Maris
+---
 # Employee Management System (Template)
 A starter template built with **React**, **TypeScript**, **Vite**, **Chakra UI v3**, **React Router DOM**, and **Supabase** (`@/*` path alias preconfigured).
 ---
