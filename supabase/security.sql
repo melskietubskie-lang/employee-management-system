@@ -1,6 +1,6 @@
 -- Employee Management System - security setup
 -- Run this in the Supabase SQL Editor (SQL Editor -> New query -> paste -> Run).
--- Safe to re-run: column additions use IF NOT EXISTS and the seed uses ON CONFLICT.
+-- Safe to re-run: column additions use IF NOT EXISTS and the admin insert uses ON CONFLICT.
 
 -- ---------------------------------------------------------------------------
 -- 1. Credential columns on ems-users
@@ -9,47 +9,43 @@ alter table public."ems-users" add column if not exists password_salt text;
 alter table public."ems-users" add column if not exists password_hash text;
 
 -- ---------------------------------------------------------------------------
--- 2. Seed an administrator
+-- 2. Create an administrator (no password yet)
 --
--- The values below are PBKDF2-SHA256(210000, 32 bytes) for the DEMO password
--- "Admin12345" (salt is the base64 text used as UTF-8). CHANGE IT before you
--- deploy anything real:
+-- This creates the admin row with empty credentials. Set the password after
+-- running this file, otherwise login reports "no password set":
 --
 --   node scripts/hash-password.mjs "YourStrongPassword"
 --
--- then paste the printed salt/hash below (or use the UPDATE form for an
--- account that already exists).
+-- then run the UPDATE statement in section 3 with the printed values.
+--
+-- Re-running this file will NOT overwrite a password that is already set.
+-- Never paste a real password or hash into this file or the repository.
 -- ---------------------------------------------------------------------------
-insert into public."ems-users" (full_name, email, is_admin, password_salt, password_hash)
-values (
-  'System Administrator',
-  'admin@company.com',
-  true,
-  'UZvAUgyZGYvMv8xZGbRa8g==',
-  'aN7FHkC+BzPvL5B0C3CpSj/GLKAQI+wBcD5iGKns6/8='
-)
+insert into public."ems-users" (full_name, email, is_admin)
+values ('System Administrator', 'admin@company.com', true)
 on conflict (email) do update
-  set full_name    = excluded.full_name,
-      is_admin     = true,
-      password_salt = excluded.password_salt,
-      password_hash = excluded.password_hash;
+  set full_name = excluded.full_name,
+      is_admin  = true;
 
--- Prefer to set or reset the password of an account you already created?
--- Use this instead of the INSERT above:
+-- ---------------------------------------------------------------------------
+-- 3. Set or reset the administrator password
+--
+-- 1. Run `node scripts/hash-password.mjs "YourStrongPassword"` on your machine.
+-- 2. Uncomment the statement below, paste the printed salt and hash, and run it.
+-- ---------------------------------------------------------------------------
 --
 -- update public."ems-users"
 --    set password_salt = '<salt-from-script>',
---        password_hash = '<hash-from-script>',
---        is_admin = true
+--        password_hash = '<hash-from-script>'
 --  where email = 'admin@company.com';
 
 -- ---------------------------------------------------------------------------
--- 3. Tell PostgREST about the new columns
+-- 4. Tell PostgREST about the new columns
 -- ---------------------------------------------------------------------------
 notify pgrst, 'reload schema';
 
 -- ---------------------------------------------------------------------------
--- 4. Hardening notes (optional, not applied automatically)
+-- 5. Hardening notes (optional, not applied automatically)
 --
 -- The starter policies from README.md allow the public anon role to read,
 -- insert, update and delete both tables. Because this app authenticates in

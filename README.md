@@ -69,22 +69,21 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
 This project implements authentication, role-based access, phone encryption and form validation.
 Run these steps once, before starting the app.
 
-### Add credential columns & seed an admin
+### Add credential columns & create an admin
 
 Open the Supabase **SQL Editor**, paste the contents of [`supabase/security.sql`](./supabase/security.sql),
-and run it. It adds `password_salt` / `password_hash` to `ems-users` and seeds a demo admin:
+and run it. It adds `password_salt` / `password_hash` to `ems-users` and creates an
+`admin@company.com` row **with no password set**.
 
-| Email | Password |
-| --- | --- |
-| `admin@company.com` | `Admin12345` |
-
-**Change the password before any real use.** Generate a new salt/hash pair:
+Set the password yourself (never commit it). Generate a salt/hash pair:
 
 ```bash
 node scripts/hash-password.mjs "YourStrongPassword"
 ```
 
-and run the `UPDATE` statement shown at the bottom of `supabase/security.sql`.
+then uncomment and run the `UPDATE` statement in section 3 of
+`supabase/security.sql` with the printed values. Log in as `admin@company.com`
+with that password.
 
 ### How access works
 
